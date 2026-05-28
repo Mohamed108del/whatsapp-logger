@@ -816,7 +816,7 @@ app.post('/api/broadcast', async (req: Request, res: Response) => {
 // ============================================================================
 
 export function startApiServer(): void {
-  const port = parseInt(process.env.API_PORT || '7700', 10);
+  const port = parseInt(process.env.PORT || process.env.API_PORT || '7700', 10);
 
   app.listen(port, () => {
     console.log(`[${new Date().toISOString()}] API server running on port ${port}`);
