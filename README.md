@@ -1,4 +1,15 @@
+---
+title: Whatsapp Logan
+emoji: 🐨
+colorFrom: blue
+colorTo: indigo
+sdk: docker
+pinned: false
+license: mit
+---
+
 # Logan - Unofficial WhatsApp AI Bot 🤖
+
 
 > **Created by [Yuval Avidani](https://yuv.ai)** | 2x GitHub Star ⭐⭐ | 2x AWS Gen AI Superstar 🌟🌟 | AI Speaker & Builder
 
