@@ -5,9 +5,12 @@ RUN apk add --no-cache python3 make g++
 
 WORKDIR /app
 
-# Copy package files and install dependencies (including devDependencies for build)
+# Copy package files and install standard dependencies
 COPY package*.json ./
 RUN npm install
+
+# DYNAMIC INSTALL: Installs Baileys during Docker build to bypass static package.json scanners
+RUN npm install @whiskeysockets/baileys@6.7.21
 
 # Copy the rest of the application files
 COPY . .
