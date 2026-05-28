@@ -613,3 +613,79 @@ export function extractImagePrompt(message: string): string {
   return description || 'a beautiful landscape painting';
 }
 
+/**
+ * Check if the message is a request to start a trivia game
+ */
+export function isTriviaStartRequest(message: string): boolean {
+  const lower = message.toLowerCase();
+  return (
+    lower.includes('start trivia') ||
+    lower.includes('start game') ||
+    lower.includes('ابدأ لعبة') ||
+    lower.includes('ابدا لعبة') ||
+    lower.includes('لعبة أسئلة') ||
+    lower.includes('لعبه اسئله') ||
+    lower.includes('العاب') ||
+    lower.includes('ابدأ التحدي') ||
+    lower.includes('ابدا التحدي')
+  );
+}
+
+/**
+ * Extract trivia topic from start command
+ */
+export function extractTriviaTopic(message: string): string {
+  let cleaned = message.trim();
+  
+  // Remove triggers
+  cleaned = cleaned.replace(/start\s*trivia\s*about/gi, '');
+  cleaned = cleaned.replace(/start\s*trivia/gi, '');
+  cleaned = cleaned.replace(/start\s*game/gi, '');
+  cleaned = cleaned.replace(/ابدأ\s*لعبة\s*عن/gi, '');
+  cleaned = cleaned.replace(/ابدا\s*لعبة\s*عن/gi, '');
+  cleaned = cleaned.replace(/ابدأ\s*لعبة/gi, '');
+  cleaned = cleaned.replace(/ابدا\s*لعبة/gi, '');
+  cleaned = cleaned.replace(/لعبة\s*أسئلة/gi, '');
+  cleaned = cleaned.replace(/لعبه\s*اسئله/gi, '');
+  cleaned = cleaned.replace(/العاب/gi, '');
+  cleaned = cleaned.replace(/ابدأ\s*التحدي/gi, '');
+  cleaned = cleaned.replace(/ابدا\s*التحدي/gi, '');
+  
+  // Strip Logan mention text
+  cleaned = cleaned.replace(/@logan/gi, '').replace(/לוגן/gi, '').replace(/לוגאן/gi, '');
+
+  return cleaned.trim();
+}
+
+/**
+ * Check if the message is a leaderboard request
+ */
+export function isLeaderboardRequest(message: string): boolean {
+  const lower = message.toLowerCase();
+  return (
+    lower.includes('leaderboard') ||
+    lower.includes('hall of fame') ||
+    lower.includes('لوحة الشرف') ||
+    lower.includes('المتصدرين') ||
+    lower.includes('المتصدرين التاريخيين') ||
+    lower.includes('لوحة الصدارة')
+  );
+}
+
+/**
+ * Check if the message is a group stats / analytics request
+ */
+export function isAnalyticsRequest(message: string): boolean {
+  const lower = message.toLowerCase();
+  return (
+    lower.includes('stats') ||
+    lower.includes('group stats') ||
+    lower.includes('analytics') ||
+    lower.includes('احصائيات') ||
+    lower.includes('إحصائيات') ||
+    lower.includes('تحليل المجموعة') ||
+    lower.includes('تحليل النشاط')
+  );
+}
+
+

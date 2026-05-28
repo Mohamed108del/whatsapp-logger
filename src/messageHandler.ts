@@ -8,8 +8,10 @@ import { checkForSpam, handleSpamMessage, isSpamDetectionEnabled } from './spamD
 import { isJoinRequestProcessingEnabled } from './joinRequestProcessor';
 import { handleMention, handleVoiceMention, isMentionResponseEnabled, logMentionResponseConfig } from './features/mention-response';
 import { transcribeAudio, isVoiceTranscriptionEnabled, formatVoiceTranscription } from './services/whisper';
-import { isAuthorizedForVoice, containsLoganTrigger, removeLoganTrigger, isFreeChatGroup, containsLoganTextTrigger, removeLoganFromText, isTextTriggerAllowed } from './utils/agent-triggers';
+import { isAuthorizedForVoice, containsLoganTrigger, removeLoganTrigger, isFreeChatGroup, containsLoganTextTrigger, removeLoganFromText, isTextTriggerAllowed, isTriviaStartRequest, extractTriviaTopic, isLeaderboardRequest, isAnalyticsRequest } from './utils/agent-triggers';
 import { hasImage, downloadImage, cleanupImage, DownloadedImage } from './utils/image-downloader';
+import { isTriviaGameActive, handleTriviaMessage, startTriviaGame, getLifetimeLeaderboardMsg } from './features/trivia';
+import { generateGroupAnalytics } from './features/analytics';
 
 type WAMessage = proto.IWebMessageInfo;
 
@@ -620,6 +622,23 @@ export function setupMessageHandler(sock: WASocket): void {
         // Skip protocol messages (read receipts, etc.)
         if (processedMessage.message_type === 'protocol') continue;
 
+        // Check if a trivia game is active in this group
+        if (isGroup && isTriviaGameActive(chatId)) {
+          const quotedMessageId = message.message?.extendedTextMessage?.contextInfo?.stanzaId || undefined;
+          const answered = handleTriviaMessage(
+            chatId,
+            processedMessage.sender_number || '',
+            processedMessage.sender_name || 'Unknown',
+            processedMessage.body || '',
+            quotedMessageId
+          );
+          if (answered) {
+            console.log(`[TRIVIA] Intercepted answer from ${processedMessage.sender_name} in ${processedMessage.chat_name}`);
+            await saveMessage(processedMessage);
+            continue;
+          }
+        }
+
         // Spam detection (only for groups, not channels - only admins can post in channels)
         if (isGroup && !isChannel && processedMessage.body) {
           const spamCheck = await checkForSpam(processedMessage.body, chatId);
@@ -786,6 +805,47 @@ export function setupMessageHandler(sock: WASocket): void {
         if (shouldTriggerWebhook) {
           const triggerType = isDM ? 'DM' : (botMentioned ? 'mentioned' : (replyToBot ? 'reply' : 'text-trigger'));
           console.log(`[${new Date().toISOString()}] Bot ${triggerType} ${isDM ? 'from' : 'in'} ${processedMessage.chat_name || 'DM'} by ${processedMessage.sender_name || processedMessage.sender_number}`);
+
+          const bodyText = processedMessage.body || '';
+          const hasArabicLetters = /[\u0600-\u06FF]/.test(bodyText);
+
+          // 🎮 TRIVIA GAME START
+          if (isTriviaStartRequest(bodyText)) {
+            const topic = extractTriviaTopic(bodyText);
+            startTriviaGame(
+              chatId,
+              processedMessage.chat_name || 'Group',
+              processedMessage.sender_number || '',
+              processedMessage.sender_name || 'Unknown',
+              topic,
+              hasArabicLetters
+            ).catch(err => {
+              console.error('[TRIVIA] Error starting game:', err);
+            });
+            continue;
+          }
+
+          // 🏆 LEADERBOARD REQUEST
+          if (isLeaderboardRequest(bodyText)) {
+            const leaderboardMsg = getLifetimeLeaderboardMsg(hasArabicLetters);
+            sock.sendMessage(chatId, { text: leaderboardMsg }).catch(err => {
+              console.error('[TRIVIA] Error sending leaderboard:', err);
+            });
+            continue;
+          }
+
+          // 📊 GROUP ANALYTICS & SENTIMENT DASHBOARD
+          if (isAnalyticsRequest(bodyText)) {
+            generateGroupAnalytics(
+              chatId,
+              processedMessage.chat_name || 'Group',
+              processedMessage.sender_number || '',
+              hasArabicLetters
+            ).catch(err => {
+              console.error('[ANALYTICS] Error generating stats:', err);
+            });
+            continue;
+          }
 
           // Get quoted message text (if this is a reply)
           const quotedMessage = getQuotedMessageText(message) || undefined;
