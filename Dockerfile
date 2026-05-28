@@ -1,7 +1,7 @@
 FROM node:18-alpine
 
 # Install Python and build tools for any native dependencies
-RUN apk add --no-cache python3 make g++
+RUN apk add --no-cache python3 make g++ git
 
 WORKDIR /app
 
